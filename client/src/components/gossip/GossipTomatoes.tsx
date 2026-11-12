@@ -7,8 +7,7 @@ import { load, save } from '../../lib/storage.ts'
 import { cachedWeather, fetchWeather, type City } from '../../lib/weather.ts'
 import CityPicker from '../CityPicker.tsx'
 import { useGossipStore } from '../../store/gossipStore.ts'
-import { useSettingsStore } from '../../store/settingsStore.ts'
-import { today } from '@tomonook/shared'
+import { gossipShown, useSettingsStore } from '../../store/settingsStore.ts'
 import tallTomato from '../../assets/tomato/gossip-tall.png'
 import roundTomato from '../../assets/tomato/gossip-round.png'
 import './GossipTomatoes.css'
@@ -43,7 +42,7 @@ export default function GossipTomatoes() {
   const section = useLocation().pathname.split('/')[1]
   const autoChat = useSettingsStore((s) => s.gossipAutoChat)
   const updateSettings = useSettingsStore((s) => s.update)
-  const hiddenToday = useSettingsStore((s) => s.gossipHiddenOn === today())
+  const shown = useSettingsStore(gossipShown)
   const spot = useGossipSpot()
   const [talk, setTalk] = useState<Talk | null>(null)
   const timers = useRef<number[]>([])
@@ -95,7 +94,7 @@ export default function GossipTomatoes() {
     [say],
   )
 
-  const here = names !== null && !hiddenToday && section === spot.tab
+  const here = names !== null && shown && section === spot.tab
 
   // Switching to another tab, or the tomatoes moving away, hushes them mid-sentence.
   useEffect(() => {

@@ -7,8 +7,7 @@ import profileIcon from '../assets/icons/nav-profile.png'
 import settingsIcon from '../assets/icons/nav-settings.png'
 import { useGossipSpot } from '../lib/gossipSchedule.ts'
 import { useGossipStore } from '../store/gossipStore.ts'
-import { useSettingsStore } from '../store/settingsStore.ts'
-import { today } from '@tomonook/shared'
+import { gossipShown, useSettingsStore } from '../store/settingsStore.ts'
 import gossipTomato from '../assets/tomato/gossip-round.png'
 import './Sidebar.css'
 
@@ -21,11 +20,11 @@ const tabs = [
 /** `locked`: during first-time setup the tabs can't be used yet. */
 export default function Sidebar({ locked = false }: { locked?: boolean }) {
   const named = useGossipStore((s) => s.names !== null)
-  const hiddenToday = useSettingsStore((s) => s.gossipHiddenOn === today())
+  const shown = useSettingsStore(gossipShown)
   const spot = useGossipSpot()
   // A little tomato on the tab where the gossip tomatoes are right now.
   const badge = (path: string) =>
-    named && !hiddenToday && path === `/${spot.tab}` ? (
+    named && shown && path === `/${spot.tab}` ? (
       <>
         <img className="sidebar-gossip-badge" src={gossipTomato} alt="" />
         <span className="visually-hidden">(the gossip tomatoes are here)</span>

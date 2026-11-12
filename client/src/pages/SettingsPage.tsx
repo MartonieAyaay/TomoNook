@@ -249,7 +249,18 @@ function GossipSettings() {
           </div>
         </form>
       )}
-      <Switch label="Chat on their own when you find them" on={s.gossipAutoChat} onChange={(gossipAutoChat) => s.update({ gossipAutoChat })} />
+      <Switch
+        label="Show the gossip tomatoes"
+        note="Off: they stop visiting your tabs. Their names are kept."
+        on={s.gossip}
+        onChange={(gossip) => s.update({ gossip })}
+      />
+      <Switch
+        label="Chat on their own when you find them"
+        on={s.gossipAutoChat}
+        onChange={(gossipAutoChat) => s.update({ gossipAutoChat })}
+        disabled={!s.gossip}
+      />
       <Switch
         label="Talk about the weather"
         note={weatherNote || 'Uses your city and the internet.'}
@@ -273,6 +284,7 @@ function GossipSettings() {
         label="Hide them for today"
         on={s.gossipHiddenOn === today()}
         onChange={(on) => s.update({ gossipHiddenOn: on ? today() : null })}
+        disabled={!s.gossip}
       />
     </Section>
   )

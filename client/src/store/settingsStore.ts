@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { today } from '@tomonook/shared'
 import { load, save } from '../lib/storage.ts'
 import type { City, TempUnit } from '../lib/weather.ts'
 
@@ -15,6 +16,8 @@ export interface Settings {
   muted: boolean
   sounds: Record<SoundKind, boolean>
   // Gossip tomatoes
+  /** Off: they don't appear at all (their names are kept). */
+  gossip: boolean
   gossipAutoChat: boolean
   /** The tomatoes are hidden for this day, if set. */
   gossipHiddenOn: string | null
@@ -45,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.8,
   muted: false,
   sounds: { gossip: true, reactions: true, chime: true },
+  gossip: true,
   gossipAutoChat: true,
   gossipHiddenOn: null,
   companion: true,
@@ -76,11 +80,15 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   setSound: (kind, on) => set((s) => ({ sounds: { ...s.sounds, [kind]: on } })),
 }))
 
+/** Whether the gossip tomatoes are out: turned on, and not hidden for today. */
+export const gossipShown = (s: Settings) => s.gossip && s.gossipHiddenOn !== today()
+
 useSettingsStore.subscribe((s) => {
   const settings: Settings = {
     volume: s.volume,
     muted: s.muted,
     sounds: s.sounds,
+    gossip: s.gossip,
     gossipAutoChat: s.gossipAutoChat,
     gossipHiddenOn: s.gossipHiddenOn,
     companion: s.companion,
