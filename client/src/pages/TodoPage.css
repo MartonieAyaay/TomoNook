@@ -101,6 +101,9 @@
 }
 
 .todo-card-add {
+  --plus-size: 2.4rem;
+  --plus-weight: 0.7rem;
+  position: relative;
   flex: none;
   width: 4.4rem;
   height: 4.4rem;
@@ -108,15 +111,35 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  font-family: var(--font-display);
-  font-size: 5.94rem;
-  line-height: 1;
+  /* The + is drawn below, so it sits exactly in the middle of the hover circle. */
+  font-size: 0;
   color: var(--cat-color);
-  text-shadow: 0.2rem 0.2rem 0 rgb(0 0 0 / 25%);
+  filter: drop-shadow(0.2rem 0.2rem 0 rgb(0 0 0 / 25%));
 }
 
-.todo-card-add:hover {
-  background: rgb(230 107 51 / 12%);
+.todo-card-add::before,
+.todo-card-add::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 99rem;
+  background: currentColor;
+}
+
+.todo-card-add::before {
+  width: var(--plus-size);
+  height: var(--plus-weight);
+}
+
+.todo-card-add::after {
+  width: var(--plus-weight);
+  height: var(--plus-size);
+}
+
+.todo-card-add:hover,
+.todo-card-add:focus-visible {
+  background: color-mix(in srgb, var(--cat-color) 14%, transparent);
 }
 
 .todo-list {
@@ -214,6 +237,45 @@
 .todo-delete:hover,
 .todo-delete:focus-visible {
   background: color-mix(in srgb, var(--cat-color) 14%, transparent);
+}
+
+/* The "comes back every day" loop: faint when off, filled when on. */
+.todo-repeat {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cat-color);
+  opacity: 0.4;
+  transition:
+    background-color 150ms ease-out,
+    opacity 150ms ease-out;
+}
+
+.todo-repeat svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-repeat:hover,
+.todo-repeat:focus-visible {
+  opacity: 0.8;
+  background: color-mix(in srgb, var(--cat-color) 14%, transparent);
+}
+
+.todo-repeat.is-on {
+  opacity: 1;
+  background: color-mix(in srgb, var(--cat-color) 22%, transparent);
 }
 
 /* ---------- Priority ---------- */
@@ -435,9 +497,10 @@ span.priority-pill {
   }
 
   .todo-card-add {
+    --plus-size: 18px;
+    --plus-weight: 5px;
     width: 44px;
     height: 44px;
-    font-size: 34px;
   }
 
   .todo-item {
@@ -459,6 +522,16 @@ span.priority-pill {
     width: 44px;
     height: 44px;
     font-size: 24px;
+  }
+
+  .todo-repeat {
+    width: 44px;
+    height: 44px;
+  }
+
+  .todo-repeat svg {
+    width: 22px;
+    height: 22px;
   }
 
   .split-header-actions {

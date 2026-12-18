@@ -46,6 +46,13 @@ export interface Todo {
   done: boolean;
   /** ISO timestamp of when it was checked off. */
   completedAt?: string;
+  /**
+    A permanent task: every new day it comes back, not done, as a fresh copy.
+    Each day keeps its own copy so past days keep their history.
+  */
+  daily?: boolean;
+  /** Ties the daily copies of one task together. Set once it's made daily. */
+  seriesId?: string;
 }
 
 /** What the tomato under a calendar day number shows on the to-do tab. */

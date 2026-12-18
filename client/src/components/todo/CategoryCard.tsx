@@ -4,6 +4,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { DayKey, Todo, TodoCategory } from '@tomonook/shared'
 import { useTodoStore } from '../../store/todoStore.ts'
 import PrioritySelect from './PrioritySelect.tsx'
+import RepeatToggle from './RepeatToggle.tsx'
 import TaskRow from './TaskRow.tsx'
 import grayTomato from '../../assets/tomato/gray-tomato.png'
 
@@ -32,6 +33,8 @@ export default function CategoryCard({
   const [adding, setAdding] = useState(false)
   /** Undefined means the default (lowest) level. */
   const [priority, setPriority] = useState<string | undefined>()
+  /** Whether the new task comes back every day. Off unless chosen. */
+  const [daily, setDaily] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const addTodo = useTodoStore((s) => s.addTodo)
   const prioritiesSetUp = useTodoStore((s) => s.prioritiesSetUp)
@@ -73,6 +76,7 @@ export default function CategoryCard({
                 if (!e.currentTarget.contains(e.relatedTarget)) {
                   setAdding(false)
                   setPriority(undefined)
+                  setDaily(false)
                 }
               }}
             >
@@ -88,10 +92,11 @@ export default function CategoryCard({
                 onKeyDown={(e) => {
                   const title = e.currentTarget.value.trim()
                   if (e.key === 'Enter' && title) {
-                    addTodo(category.id, day, title, priority)
+                    addTodo(category.id, day, title, priority, daily)
                     e.currentTarget.value = ''
-                    // Each new task starts at the default level again.
+                    // Each new task starts at the default level again, and one-off.
                     setPriority(undefined)
+                    setDaily(false)
                   } else if (e.key === 'Escape') {
                     setAdding(false)
                   }
@@ -104,6 +109,14 @@ export default function CategoryCard({
                   inputRef.current?.focus()
                 }}
                 label="Priority for the new task"
+              />
+              <RepeatToggle
+                on={daily}
+                onChange={(on) => {
+                  setDaily(on)
+                  inputRef.current?.focus()
+                }}
+                label="Repeat the new task every day"
               />
             </li>
           )}

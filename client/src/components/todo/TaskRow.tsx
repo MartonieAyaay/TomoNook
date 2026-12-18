@@ -4,12 +4,13 @@ import { CSS } from '@dnd-kit/utilities'
 import type { Todo } from '@tomonook/shared'
 import { priorityOf, useTodoStore } from '../../store/todoStore.ts'
 import PrioritySelect, { textOn } from './PrioritySelect.tsx'
+import RepeatToggle from './RepeatToggle.tsx'
 import grayTomato from '../../assets/tomato/gray-tomato.png'
 import redTomato from '../../assets/tomato/tomato-no-face.png'
 
 export default function TaskRow({ todo }: { todo: Todo }) {
   const [editing, setEditing] = useState(false)
-  const { toggleTodo, deleteTodo, updateTodoTitle, setTodoPriority } = useTodoStore.getState()
+  const { toggleTodo, deleteTodo, updateTodoTitle, setTodoPriority, setTodoDaily } = useTodoStore.getState()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: todo.id,
     disabled: editing,
@@ -64,6 +65,12 @@ export default function TaskRow({ todo }: { todo: Todo }) {
         value={todo.priority}
         onChange={(id) => setTodoPriority(todo.id, id)}
         label={`Priority of "${todo.title}"`}
+      />
+
+      <RepeatToggle
+        on={!!todo.daily}
+        onChange={(on) => setTodoDaily(todo.id, on)}
+        label={`Repeat "${todo.title}" every day`}
       />
 
       <button

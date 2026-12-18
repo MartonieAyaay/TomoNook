@@ -6,6 +6,7 @@ import {
   MAX_CATEGORIES,
   MAX_PRIORITIES,
   PRIORITY_NAME_MAX,
+  today,
   type DayKey,
   type PriorityStyle,
   type Todo,
@@ -24,7 +25,11 @@ interface TodoState {
   updateCategory: (id: string, patch: Partial<Omit<TodoCategory, 'id'>>) => void
   deleteCategory: (id: string) => void
   /** Without a priority the task gets the lowest level. */
-  addTodo: (categoryId: string, day: DayKey, title: string, priority?: string) => void
+  addTodo: (categoryId: string, day: DayKey, title: string, priority?: string, daily?: boolean) => void
+  /** Makes a task permanent (it returns every day) or stops it returning. */
+  setTodoDaily: (id: string, daily: boolean) => void
+  /** Puts today's copy of every daily task on the list, if it isn't there yet. */
+  rollDaily: () => void
   updateTodoTitle: (id: string, title: string) => void
   setTodoPriority: (id: string, priority: string) => void
   /**
@@ -93,13 +98,51 @@ export const useTodoStore = create<TodoState>((set) => ({
       todos: s.todos.filter((t) => t.categoryId !== id),
     })),
 
-  addTodo: (categoryId, day, title, priority) =>
-    set((s) => ({
-      todos: [
-        ...s.todos,
-        { id: crypto.randomUUID(), categoryId, day, title, priority: priority ?? lowest(s.priorities).id, done: false },
-      ],
-    })),
+  addTodo: (categoryId, day, title, priority, daily) =>
+    set((s) => {
+      const id = crypto.randomUUID()
+      return {
+        todos: [
+          ...s.todos,
+          {
+            id,
+            categoryId,
+            day,
+            title,
+            priority: priority ?? lowest(s.priorities).id,
+            done: false,
+            ...(daily ? { daily: true, seriesId: id } : {}),
+          },
+        ],
+      }
+    }),
+
+  setTodoDaily: (id, daily) =>
+    set((s) => {
+      const todo = s.todos.find((t) => t.id === id)
+      if (!todo) return s
+      const seriesId = todo.seriesId ?? id
+      // The whole series switches together, so the newest copy decides what happens tomorrow.
+      return {
+        todos: s.todos.map((t) =>
+          t.id === id || t.seriesId === seriesId ? { ...t, daily, seriesId } : t,
+        ),
+      }
+    }),
+
+  rollDaily: () =>
+    set((s) => {
+      const day = today()
+      const newest = new Map<string, Todo>()
+      for (const t of s.todos) {
+        const seen = t.seriesId && newest.get(t.seriesId)
+        if (t.seriesId && (!seen || t.day > seen.day)) newest.set(t.seriesId, t)
+      }
+      const fresh = [...newest.values()]
+        .filter((t) => t.daily && t.day < day && s.categories.some((c) => c.id === t.categoryId))
+        .map(({ completedAt: _completedAt, ...t }): Todo => ({ ...t, id: crypto.randomUUID(), day, done: false }))
+      return fresh.length > 0 ? { todos: [...s.todos, ...fresh] } : s
+    }),
 
   setTodoPriority: (id, priority) =>
     set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, priority } : t)) })),
@@ -145,8 +188,25 @@ export const useTodoStore = create<TodoState>((set) => ({
       ),
     })),
 
-  deleteTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
+  deleteTodo: (id) =>
+    set((s) => {
+      const todo = s.todos.find((t) => t.id === id)
+      const rest = s.todos.filter((t) => t.id !== id)
+      if (!todo?.daily || !todo.seriesId) return { todos: rest }
+      // Deleting the newest copy of a daily task ends it, or it would just come back tomorrow.
+      const newest = !rest.some((t) => t.seriesId === todo.seriesId && t.day > todo.day)
+      return {
+        todos: newest ? rest.map((t) => (t.seriesId === todo.seriesId ? { ...t, daily: false } : t)) : rest,
+      }
+    }),
 }))
+
+// A new day brings back the daily tasks: on open, and if the app is left open past midnight.
+useTodoStore.getState().rollDaily()
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) useTodoStore.getState().rollDaily()
+})
+window.setInterval(() => useTodoStore.getState().rollDaily(), 60_000)
 
 useTodoStore.subscribe((s) => {
   save('categories', s.categories)
